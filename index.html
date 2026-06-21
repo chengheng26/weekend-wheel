@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>周末干嘛转盘 🎡</title>
+<style>
+body{font-family:Arial,sans-serif;text-align:center;background:#f5f7fa;margin:20px}
+#wheel-container{position:relative;width:350px;margin:auto}
+canvas{border-radius:50%;background:white;box-shadow:0 0 15px rgba(0,0,0,.15)}
+.pointer{width:0;height:0;border-left:20px solid transparent;border-right:20px solid transparent;border-top:40px solid red;margin:auto}
+button{padding:10px 20px;margin:5px;border:none;border-radius:8px;cursor:pointer;font-size:16px}
+.start{background:#4CAF50;color:white}.stop{background:#f44336;color:white}.save{background:#2196F3;color:white}
+textarea{width:90%;max-width:500px;height:180px;margin-top:15px;padding:10px}
+#result{margin-top:20px;font-size:24px;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>🎡 周末干嘛转盘</h1>
+<div class="pointer"></div>
+<div id="wheel-container"><canvas id="wheel" width="350" height="350"></canvas></div>
+<br>
+<button class="start" onclick="startSpin()">开始</button>
+<button class="stop" onclick="stopSpin()">停止</button>
+<div id="result"></div>
+<h3>修改活动列表（每行一个）</h3>
+<textarea id="items"></textarea><br>
+<button class="save" onclick="saveItems()">保存</button>
+<script>
+const canvas=document.getElementById("wheel");
+const ctx=canvas.getContext("2d");
+let activities=JSON.parse(localStorage.getItem("weekendActivities"))||["看电影","去JB","吃火锅","逛商场","骑脚车","宅家追剧","学DevOps","健身","读书","和男朋友约会"];
+document.getElementById("items").value=activities.join("\n");
+let rotation=0,spinning=false,spinSpeed=0;
+function drawWheel(){
+ const num=activities.length,arc=2*Math.PI/num;
+ ctx.clearRect(0,0,350,350);
+ for(let i=0;i<num;i++){
+  ctx.beginPath();ctx.moveTo(175,175);
+  ctx.arc(175,175,170,i*arc+rotation,(i+1)*arc+rotation);
+  ctx.fillStyle=`hsl(${i*360/num},70%,70%)`;ctx.fill();
+  ctx.save();ctx.translate(175,175);ctx.rotate(i*arc+arc/2+rotation);
+  ctx.textAlign="right";ctx.fillStyle="#000";ctx.font="16px Arial";
+  ctx.fillText(activities[i],150,5);ctx.restore();
+ }
+}
+function animate(){if(spinning){rotation+=spinSpeed;drawWheel();requestAnimationFrame(animate);}}
+function startSpin(){if(spinning)return;spinning=true;spinSpeed=0.15;animate();}
+function stopSpin(){
+ if(!spinning)return;
+ let slowdown=setInterval(()=>{
+  spinSpeed*=0.97;
+  if(spinSpeed<0.002){clearInterval(slowdown);spinning=false;showResult();}
+ },20);
+}
+function showResult(){
+ const num=activities.length,arc=2*Math.PI/num;
+ let angle=((Math.PI*1.5-rotation)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+ let index=Math.floor(angle/arc)%num;
+ document.getElementById("result").innerHTML="👉 "+activities[index];
+}
+function saveItems(){
+ const list=document.getElementById("items").value.trim().split("\n").map(x=>x.trim()).filter(x=>x);
+ if(list.length<2){alert("至少要两个选项");return;}
+ activities=list;
+ localStorage.setItem("weekendActivities",JSON.stringify(activities));
+ drawWheel();alert("保存成功");
+}
+drawWheel();
+</script>
+</body>
+</html>
